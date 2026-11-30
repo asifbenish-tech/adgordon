@@ -3,7 +3,7 @@
 import {S} from "../state.js";
 import {$, esc, ls, ago, hhmm, dayLabel} from "../util.js";
 import {groups, people, person, unreadChats, chatUnread, otherOf, cidOf, openChat, openConv, sendChat, sendGroup, markChatSeen, isGroup, chatById, ALL_CHAT,
-  newGroup, isGroupAdmin, updateGroup, leaveGroup, myFull} from "../data.js";
+  newGroup, isGroupAdmin, updateGroup, leaveGroup, myFull, isAdmin, sysGroups, sysGroup, editSysGroup} from "../data.js";
 import {loading, empty, field, tags, avatar, chips, ui, tryDo} from "../ui.js";
 
 let q = "", flt = "", cq = "", cflt = "";   // q/flt = אנשי הצוות; cq/cflt = רשימת השיחות
@@ -38,7 +38,8 @@ export const msg = {
     return '<div class="cvtop"><a class="btn" href="#/newgroup"><i class="fa-solid fa-users"></i> קבוצה חדשה</a><a class="btn ghost" href="#/new"><i class="fa-solid fa-pen-to-square"></i> שיחה אישית</a></div>' +
       '<input class="search" id="cq" type="search" placeholder="חיפוש שיחה, קבוצה או איש צוות" value="' + esc(cq) + '" autocomplete="off">' +
       '<div class="seg" role="group" aria-label="סינון">' + seg("", "הכול") + seg("g", "קבוצות") + seg("p", "אישיות") + "</div>" +
-      '<div id="cvl">' + convList() + "</div>";
+      '<div id="cvl">' + convList() + "</div>" +
+      (isAdmin() ? '<a class="btn ghost small sysman" href="#/sysgroups"><i class="fa-solid fa-sliders"></i> ניהול הקבוצות הקבועות (שמות ומשתתפים)</a>' : "");
   },
   bind(el) {
     $("cq") && ($("cq").oninput = e => { cq = e.target.value; $("cvl").innerHTML = convList(); });
@@ -174,13 +175,13 @@ export const ginfo = {
   parent: "msg", tab: "msg",
   title: () => "פרטי הקבוצה",
   html(gid) {
-    const c = chatById(gid);
-    if (!c) return S.chats == null ? loading : empty("הקבוצה לא נמצאה", "", "fa-users");
-    const adm = isGroupAdmin(c), adding = pk && pk.mode === "add" && pk.gid === gid;
+    const sys = /^sys_/.test(gid) && isAdmin(), c = sys ? Object.assign({}, chatById(gid) || {}, sysGroup(gid) || {}, {sys: true}) : chatById(gid);
+    if (!c || !c.id) return S.chats == null ? loading : empty("הקבוצה לא נמצאה", "", "fa-users");
+    const adm = isGroupAdmin(c) || sys, adding = pk && pk.mode === "add" && pk.gid === gid;
     if (adding) return "<h3 class=\"month\">הוספה ל" + esc(c.name) + "</h3>" + pickerHtml(c.members) + '<div class="two"><button type="button" class="btn" id="addok">הוספה</button><button type="button" class="btn ghost" id="addno">ביטול</button></div>';
     const s = gq.trim(), mem = (c.members || []).map(person).filter(p => !s || p.full.includes(s) || p.name.includes(s)).sort((a, b) => a.full.localeCompare(b.full, "he"));
     return '<div class="ginfo">' + gIcon(c) + (adm ? '<form id="rnf" class="rn"><input id="rn" maxlength="60" value="' + esc(c.name) + '" aria-label="שם הקבוצה"><button class="btn small">שמירת השם</button></form>' : "<h2>" + esc(c.name) + "</h2>") +
-      "<p>" + (c.members || []).length + " משתתפים" + (c.sys ? " · קבוצה קבועה, מתעדכנת לבד מניהול הצוות ומערכת השעות" : "") + "</p></div>" +
+      "<p>" + (c.members || []).length + " משתתפים" + (c.sys ? " · קבוצה קבועה, מתעדכנת לבד מניהול הצוות ומערכת השעות" + (sys ? ". שינוי כאן נשמר מעבר לעדכון האוטומטי." : "") : "") + "</p></div>" +
       (adm ? '<button type="button" class="btn ghost" id="gadd"><i class="fa-solid fa-user-plus"></i> הוספת משתתפים</button>' : "") +
       '<input class="search" id="gmq" type="search" placeholder="חיפוש משתתף" value="' + esc(gq) + '" autocomplete="off">' +
       '<div class="list" id="gml">' + mem.map(p => '<div class="item">' + avatar(p) + "<div><b>" + esc(p.full) + (p.uid === S.user.uid ? " (את/ה)" : "") + "</b>" + ((c.admins || []).includes(p.uid) ? "<span>מנהל/ת הקבוצה</span>" : "") + "</div>" +
@@ -189,17 +190,35 @@ export const ginfo = {
       (c.sys ? "" : '<button type="button" class="btn danger" id="gleave"><i class="fa-solid fa-right-from-bracket"></i> יציאה מהקבוצה</button>');
   },
   bind(el, gid) {
-    const c = chatById(gid); if (!c) return;
+    const sys = /^sys_/.test(gid) && isAdmin(), c = sys ? Object.assign({}, chatById(gid) || {}, sysGroup(gid) || {}) : chatById(gid); if (!c || !c.id) return;
+    // קבוצה קבועה (הנהלה): נשמר ב-meta/sysgroups. קבוצה רגילה: ישירות בקבוצה.
+    const save = {
+      add: list => sys ? editSysGroup(gid, {add: list}) : updateGroup(gid, {members: [...new Set([...c.members, ...list])]}),
+      remove: u => sys ? editSysGroup(gid, {remove: [u]}) : updateGroup(gid, {members: c.members.filter(x => x !== u), admins: (c.admins || []).filter(x => x !== u)}),
+      name: name => sys ? editSysGroup(gid, {name}) : updateGroup(gid, {name})
+    };
     if (pk && pk.mode === "add" && pk.gid === gid) {
       bindPicker(el, c.members);
       $("addno").onclick = () => { pk = null; ui.render(); };
-      $("addok").onclick = async () => { if (!pk.sel.size) { pk = null; ui.render(); return; } const members = [...new Set([...c.members, ...pk.sel])]; if (await tryDo(() => updateGroup(gid, {members}))) { pk = null; ui.render(); } };
+      $("addok").onclick = async () => { if (!pk.sel.size) { pk = null; ui.render(); return; } if (await tryDo(() => save.add([...pk.sel]))) { pk = null; ui.render(); } };
       return;
     }
     const q2 = $("gmq"); if (q2) q2.oninput = e => { gq = e.target.value; ui.render(); const x = $("gmq"); x.focus(); x.setSelectionRange(x.value.length, x.value.length); };
-    const rn = $("rnf"); if (rn) rn.onsubmit = async e => { e.preventDefault(); const name = $("rn").value.trim(); if (name && name !== c.name) await tryDo(() => updateGroup(gid, {name})); };
+    const rn = $("rnf"); if (rn) rn.onsubmit = async e => { e.preventDefault(); const name = $("rn").value.trim(); if (name && name !== c.name && await tryDo(() => save.name(name))) ui.render(); };
     const ad = $("gadd"); if (ad) ad.onclick = () => { pk = {mode: "add", gid, sel: new Set(), q: "", g: ""}; ui.render(); };
-    for (const b of el.querySelectorAll("[data-rm]")) b.onclick = async () => { const p = person(b.dataset.rm); if (!confirm("להוציא את " + p.full + " מהקבוצה?")) return; await tryDo(() => updateGroup(gid, {members: c.members.filter(u => u !== p.uid), admins: (c.admins || []).filter(u => u !== p.uid)})); };
+    for (const b of el.querySelectorAll("[data-rm]")) b.onclick = async () => { const p = person(b.dataset.rm); if (!confirm("להוציא את " + p.full + " מהקבוצה?")) return; if (await tryDo(() => save.remove(p.uid))) ui.render(); };
     const lv = $("gleave"); if (lv) lv.onclick = async () => { if (confirm("לצאת מהקבוצה \"" + c.name + "\"?") && await tryDo(() => leaveGroup(c))) location.hash = "#/msg"; };
   }
+};
+
+// ---- ניהול הקבוצות הקבועות (הנהלה): כל הקבוצות, גם כאלה שאני לא חבר/ה בהן ----
+export const sysgroups = {
+  parent: "msg", tab: "msg",
+  title: () => "הקבוצות הקבועות",
+  html() {
+    if (!isAdmin()) return empty("המסך הזה פתוח להנהלה", "", "fa-lock");
+    return '<p class="hint">הקבוצות האלה נוצרות לבד מניהול הצוות (בתים, מחנכים, צוות ניהול...) ומערכת השעות (שכבות). אפשר לשנות כאן שם, ולהוסיף או להוציא אנשים - השינוי נשמר גם כשהקבוצה מתעדכנת.</p>' +
+      '<div class="list">' + sysGroups().map(g => '<a class="item" href="#/ginfo/' + encodeURIComponent(g.id) + '">' + gIcon(g) + "<div><b>" + esc(g.name) + "</b><span>" + g.members.length + ' משתתפים</span></div><i class="fa-solid fa-chevron-left go"></i></a>').join("") + "</div>";
+  },
+  bind() {}
 };

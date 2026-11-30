@@ -135,8 +135,8 @@ export function startData() {
   S.duty = ls("adgDuty"); loadDuty(); loadSheet();
   watchDoc("staffAuth", S.user.uid, d => { S.myAuth = d || {}; changed(); });
   watch("photos", list => { S.photos = {}; for (const x of list || []) S.photos[x.id] = x.data; changed(); });
-  watch("meta", list => { S.groupsDoc = (list || []).find(x => x.id === "groups") || {}; S.toolsDoc = (list || []).find(x => x.id === "tools") || {}; after("groups"); });
-  watch("chats", list => { S.chats = (list || []).sort((a, b) => ((b.last || {}).at || 0) - ((a.last || {}).at || 0)); syncChat(); changed(); }, {has: ["members", S.user.uid]});
+  watch("meta", list => { S.groupsDoc = (list || []).find(x => x.id === "groups") || {}; S.toolsDoc = (list || []).find(x => x.id === "tools") || {}; S.sysDoc = (list || []).find(x => x.id === "sysgroups") || {}; after("groups"); });
+  watch("chats", list => { S.chats = (list || []).sort((a, b) => ((b.last || {}).at || 0) - ((a.last || {}).at || 0)); liveToast(); syncChat(); changed(); }, {has: ["members", S.user.uid]});
   S.notices = null;
   syncChannels();
 }
@@ -282,6 +282,21 @@ export async function leaveGroup(c) {
   await put("chats", c.id, {members, admins: admins.length || !members.length ? admins : [members[0]]}, true);
 }
 
+// ---- הודעה שמגיעה כשהאפליקציה פתוחה: פס קופץ למעלה (S.toast), כמו בוואטסאפ. מההנהלה / צוות הניהול = מיוחד (זהב + רטט). ----
+const toastFrom = Date.now(), toasted = {};
+export const isLeader = uid => { const d = (S.staff || []).find(x => x.id === uid); return !!d && (d.role === "admin" || (d.groups || []).includes(MGMT)); };
+function liveToast() {
+  for (const c of S.chats || []) {
+    const l = c.last; if (!l || !l.at || l.by === S.user.uid || l.at <= toastFrom || toasted[c.id] >= l.at) continue;
+    toasted[c.id] = l.at;
+    if (S.convId === c.id && /^#\/(chat|group)\//.test(location.hash)) continue;   // השיחה פתוחה עכשיו
+    const grp = isGroup(c), who = grp ? (l.byName || person(l.by).full.split(" ")[0]) : person(l.by).full, imp = isLeader(l.by);
+    S.toast = {id: c.id + ":" + l.at, imp, title: grp ? c.name || "קבוצה" : who, text: (grp ? who + ": " : "") + (l.text || ""),
+      href: grp ? "#/group/" + encodeURIComponent(c.id) : "#/chat/" + encodeURIComponent(l.by)};
+    try { if (navigator.vibrate) navigator.vibrate(imp ? [300, 120, 300] : 80); } catch (e) {}
+  }
+}
+
 // ---- קבוצות קבועות: לוח בית חינוך (כולם), כל קבוצה מניהול הצוות (בית א/ב/ג, מחנכים, צוות ניהול...), וכל שכבה (מי שמלמד בה) ----
 // נכתבות ע"י המכשיר של ההנהלה כשמשהו משתנה (רק admin רשאי בכללים). "נקרא" וההודעות - כמו כל שיחה.
 const GRADES = ["א", "ב", "ג", "ד", "ה", "ו", "ז", "ח", "ט", "י", "יא", "יב"];
@@ -290,12 +305,32 @@ export function sysGroups() {
   for (const g of groups()) out.push({id: "sys_" + g.id.replace(/[^A-Za-z0-9_]/g, ""), name: g.label, icon: g.id === MGMT ? "lock" : "group", members: act.filter(p => p.groups.includes(g.id)).map(p => p.uid)});
   const gr = (S.T && S.T.grades) || {};
   for (const g of GRADES) if (gr[g]) { const names = new Set(gr[g]); out.push({id: "sys_gr" + (GRADES.indexOf(g) + 1), name: "שכבה " + g + "׳", icon: "layer", members: act.filter(p => names.has(p.name)).map(p => p.uid)}); }
-  for (const x of out) x.members = [...new Set(x.members)].sort();
+  // שינויים של ההנהלה (meta/sysgroups = {gid: {name?, extra: [uid], excl: [uid]}}): שם אחר, ועוד/פחות משתתפים מעבר לאוטומטי
+  const ov = S.sysDoc || {};
+  for (const x of out) {
+    const o = ov[x.id] || {};
+    x.auto = [...new Set(x.members)];
+    x.autoName = x.name;
+    if (o.name) x.name = o.name;
+    x.members = [...new Set([...x.auto, ...(o.extra || [])])].filter(u => !(o.excl || []).includes(u)).sort();
+  }
   return out;
+}
+export const sysGroup = gid => sysGroups().find(g => g.id === gid) || null;
+// ההנהלה משנה קבוצה קבועה: שם, הוספה (extra) והוצאה (excl). מי שיצא ונוסף שוב - חוזר.
+export async function editSysGroup(gid, {name, add = [], remove = []}) {
+  const all = Object.assign({}, S.sysDoc || {}), o = Object.assign({extra: [], excl: []}, all[gid] || {}), g = sysGroup(gid);
+  if (name != null) o.name = name.trim() === (g && g.autoName) ? "" : name.trim();
+  for (const u of add) { o.excl = o.excl.filter(x => x !== u); if (!(g && g.auto.includes(u))) o.extra = [...new Set([...o.extra, u])]; }
+  for (const u of remove) { o.extra = o.extra.filter(x => x !== u); if (g && g.auto.includes(u)) o.excl = [...new Set([...o.excl, u])]; }
+  all[gid] = o; delete all.id;
+  await put("meta", "sysgroups", all);
+  S.sysDoc = Object.assign({id: "sysgroups"}, all);
+  syncSysGroups();
 }
 export function syncSysGroups() {
   if (DEMO && !S.user) return;
-  if (!isAdmin() || !S.staff || !S.T || !S.groupsDoc) return;
+  if (!isAdmin() || !S.staff || !S.T || !S.groupsDoc || !S.sysDoc) return;
   const want = sysGroups(), key = "adgSysSync", prev = ls(key) || {}, next = {};
   const jobs = [];
   for (const g of want) {

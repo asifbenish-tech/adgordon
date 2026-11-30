@@ -1,5 +1,5 @@
 // גרסה: להעלות את המספר בכל עדכון, כדי שהטלפונים יקבלו את הגרסה החדשה.
-const CACHE = 'adgordon-v29';
+const CACHE = 'adgordon-v30';
 const CORE = ['./', './index.html', './css/app.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png', './logo.png', './logo-mark.png',
   './vendor/fa/css/fontawesome.min.css', './vendor/fa/css/solid.min.css', './vendor/fa/webfonts/fa-solid-900.woff2',
   './data/duty.json', './vendor/fonts/rubik-hebrew-wght-normal.woff2', './vendor/fonts/rubik-latin-wght-normal.woff2',
@@ -32,7 +32,10 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch (err) {}
   const n = Object.assign({}, d.notification, d.data);
-  e.waitUntil(self.registration.showNotification(n.title || 'גורדון', {body: n.body || '', icon: './icon-192.png', badge: './icon-192.png', dir: 'rtl', lang: 'he', tag: n.url || 'adgordon', data: {url: n.url || ''}}));
+  // imp = הודעה מההנהלה / צוות הניהול: נשארת על המסך עד שנוגעים בה, ורטט ארוך. כל הודעה חדשה מצלצלת שוב (renotify).
+  const imp = n.imp === '1';
+  e.waitUntil(self.registration.showNotification(n.title || 'גורדון', {body: n.body || '', icon: './icon-192.png', badge: './icon-192.png', dir: 'rtl', lang: 'he',
+    tag: (imp ? 'imp:' : '') + (n.url || 'adgordon'), renotify: true, requireInteraction: imp, vibrate: imp ? [300, 120, 300, 120, 600] : [150], data: {url: n.url || ''}}));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

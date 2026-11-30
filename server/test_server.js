@@ -323,8 +323,16 @@ W.fsdb["staff/" + uid("רותי")].groups = L(["hA", "mgmt"]);
 assert.strictEqual(W.pushes[0].data.url, "#/daily");
 // ---- קבוצות שיחה והודעה חשובה ----
 W.fsdb["chats/g_trip1"] = {type: S1("group"), name: S1("טיול שנתי"), members: L([uid("רותי"), uid("אנה"), uid("חסן")])};
-[nr, nt] = note({t: rutiTok, kind: "group", to: "g_trip1", text: "יוצאים ב-8"}); assert.strictEqual(nt, "tokAnna,tokHasan", "group: everyone in it but the sender");
-assert.deepStrictEqual(W.pushes[0].data, {title: "טיול שנתי", body: "רותי: יוצאים ב-8", url: "#/group/g_trip1"});
+[nr, nt] = note({t: teachTok, kind: "group", to: "g_trip1", text: "יוצאים ב-8"}); assert.strictEqual(nt, "dead,tokA,tokHasan", "group: everyone in it but the sender");
+assert.deepStrictEqual(W.pushes.find(x => x.token === "tokA").data, {title: "טיול שנתי", body: "אנה: יוצאים ב-8", url: "#/group/g_trip1"});
+assert.ok(!W.pushes[0].data.imp, "a teacher's message is a regular notification");
+[nr, nt] = note({t: rutiTok, kind: "group", to: "g_trip1", text: "y"}); assert.strictEqual(W.pushes[0].data.imp, "1", "a mgmt member's message is special");
+W.fsdb["chats/g_trip1"].members = L([uid("רותי"), uid("אנה"), uid("חסן"), uid("אסיף")]);
+[nr, nt] = note({t: adminTok, kind: "group", to: "g_trip1", text: "מחר מתחילים ב-9"});
+assert.deepStrictEqual(W.pushes[0].data, {title: "⭐ טיול שנתי", body: "צוות הניהול · אסיף: מחר מתחילים ב-9", url: "#/group/g_trip1", imp: "1"}, "management: special notification");
+[nr, nt] = note({t: adminTok, kind: "chat", to: uid("אנה"), text: "אפשר לדבר?"});
+assert.strictEqual(W.pushes[0].data.title, "⭐ אסיף · צוות הניהול"); assert.strictEqual(W.pushes[0].data.imp, "1");
+W.fsdb["chats/g_trip1"].members = L([uid("רותי"), uid("אנה"), uid("חסן")]);
 [nr, nt] = note({t: adminTok, kind: "group", to: "g_trip1", text: "x"}); assert.match(nr.error, /לא חבר/); assert.strictEqual(nt, "", "a non-member cannot push to a group");
 [nr, nt] = note({t: rutiTok, kind: "group", to: "chats/../x", text: "x"}); assert.match(nr.error, /לא חבר/);
 [nr, nt] = note({t: teachTok, kind: "board", to: ["all"], title: "x", text: "y", notice: true}); assert.match(nr.error, /הנהלה או צוות ניהול/, "only management posts an important notice");

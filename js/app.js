@@ -10,7 +10,7 @@ import home, {dateLine} from "./views/home.js";
 import tt from "./views/tt.js";
 import duty from "./views/duty.js";
 import cal from "./views/cal.js";
-import {msg, chat, pick, group, ginfo, newgroup} from "./views/msg.js";
+import {msg, chat, pick, group, ginfo, newgroup, sysgroups} from "./views/msg.js";
 import staff from "./views/staff.js";
 import profile from "./views/profile.js";
 import menu from "./views/menu.js";
@@ -22,7 +22,7 @@ import reads from "./views/reads.js";
 import seat from "./views/seat.js";
 import dining from "./views/dining.js";
 
-const VIEWS = {home, msg, tt, duty, cal, chat, group, ginfo, newgroup, new: pick, staff, me: menu, edit: profile, portal, bank, tools, seat, dining, daily, changes, reads};
+const VIEWS = {home, msg, tt, duty, cal, chat, group, ginfo, newgroup, sysgroups, new: pick, staff, me: menu, edit: profile, portal, bank, tools, seat, dining, daily, changes, reads};
 // המערכת והשמירות נמצאות באזור האישי (לחיצה על התמונה למעלה)
 const TABS = [["home", "היום", "fa-sun"], ["msg", "שיחות", "fa-comments"], ["new", "צוות", "fa-address-book"], ["portal", "מידע", "fa-book-open"], ["tools", "כלים", "fa-grip"]];
 let last = "";
@@ -30,15 +30,25 @@ let last = "";
 export const route = () => { const [name, arg] = location.hash.replace(/^#\/?/, "").split("/"); return {name: VIEWS[name] ? name : "home", arg: arg ? decodeURIComponent(arg) : ""}; };
 export const go = h => { if (location.hash === "#/" + h) render(true); else location.hash = "#/" + h; };
 
+// מסך הפתיחה: לפחות 1.4 שניות (כדי שהאנימציה תיראה), ונעלם כשהאפליקציה מוכנה
+const T0 = performance.now();
+function hideSplash() {
+  const sp = $("splash"); if (!sp || sp.dataset.out) return;
+  sp.dataset.out = "1";
+  setTimeout(() => { sp.classList.add("out"); setTimeout(() => sp.remove(), 600); }, Math.max(0, 1400 - (performance.now() - T0)));
+}
+setTimeout(hideSplash, 6000);   // גם בלי רשת - לא נשארים תקועים
+
 function render(force) {
   const el = $("view"), r = route(), v = VIEWS[r.name], key = r.name + "/" + r.arg;
   document.body.classList.toggle("in", !!S.user);
+  if (S.ready) hideSplash();
   if (!S.ready) { el.innerHTML = '<div class="skel" role="status" aria-label="טוען"><i></i><i></i><i></i></div>'; return; }
   if (!S.user) { document.body.classList.remove("hero"); $("sub").textContent = "אפליקציית הצוות"; $("title").textContent = "בית חינוך א.ד. גורדון"; $("back").hidden = true; el.innerHTML = loginHtml(); bindLogin(); if (last !== "login") enter(el); last = "login"; return; }
   const tab = v.tab != null ? v.tab : r.name;
   for (const a of $("tabs").children) a.setAttribute("aria-current", a.dataset.t === tab ? "page" : "false");
   badge();
-  popCheck();
+  popCheck(); toastCheck();
   $("title").textContent = v.title(r.arg);
   document.body.classList.toggle("hero", r.name === "home");
   document.body.classList.toggle("wide", !!v.wide);   // מסך שצריך רוחב (מפת הכיתה)
@@ -67,6 +77,19 @@ $("aa").onclick = () => { const cur = +getComputedStyle(document.documentElement
 
 // הודעה קופצת: חלון מעל כל מסך, עד שלוחצים "קראתי". אחת בכל פעם, הישנה קודם.
 let popShown = "";
+// פס קופץ על הודעה חדשה בשיחה (S.toast מ-data.js). נעלם אחרי 6 שניות (מההנהלה: 12), או בלחיצה.
+let toastShown = "", toastT = 0;
+function toastCheck() {
+  const t = S.toast, el = $("toast");
+  if (!t || t.id === toastShown) return;
+  toastShown = t.id;
+  el.href = t.href; el.className = "toast" + (t.imp ? " imp" : "");
+  el.innerHTML = '<i class="fa-solid ' + (t.imp ? "fa-star" : "fa-comment") + '"></i><span>' + (t.imp ? "<em>צוות הניהול</em>" : "") + "<b>" + esc(t.title) + "</b><small>" + esc(t.text) + "</small></span>";
+  el.hidden = false; void el.offsetWidth; el.classList.add("in");
+  clearTimeout(toastT); toastT = setTimeout(() => { el.classList.remove("in"); setTimeout(() => { el.hidden = true; }, 300); }, t.imp ? 12000 : 6000);
+  el.onclick = () => { el.hidden = true; };
+}
+
 function popCheck() {
   const m = S.user ? popPending()[0] : null, box = $("pop");
   if (!m) { box.hidden = true; popShown = ""; return; }

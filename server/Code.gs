@@ -542,13 +542,15 @@ function notify_(r) {
   if ((r.pop || r.kind === "daily") && !publisher) return {ok: false, error: "רק הנהלה או צוות ניהול."};
   if (r.notice && !publisher) return {ok: false, error: "רק הנהלה או צוות ניהול."};
   var urgent = r.pop ? "הודעה דחופה: " : r.notice ? "הודעה חשובה: " : "";
-  if (r.kind === "chat") { ids[to[0]] = 1; title = from; body = clip(r.text, 120); url = "#/chat/" + who.uid; }
+  // הודעה מההנהלה / צוות הניהול: התראה מיוחדת (כוכב, רטט ארוך, נשארת על המסך עד שנוגעים בה)
+  var imp = publisher && (r.kind === "chat" || r.kind === "group" || r.kind === "mgmt" || r.notice || r.pop) ? "1" : "";
+  if (r.kind === "chat") { ids[to[0]] = 1; title = (imp ? "⭐ " : "") + from + (imp ? " · צוות הניהול" : ""); body = clip(r.text, 120); url = "#/chat/" + who.uid; }
   else if (r.kind === "group") {
     // קבוצת שיחה (chats/g_* או sys_*): רק משתתף יכול לשלוח, וההתראה לשאר המשתתפים
     var gid = /^(g|sys)_[A-Za-z0-9_]{1,40}$/.test(to[0]) ? to[0] : "", grp = gid ? fsGet_("chats/" + gid) : null;
     if (!grp || (grp.members || []).indexOf(who.uid) < 0) return {ok: false, error: "לא חבר/ה בקבוצה."};
     grp.members.forEach(function (u) { ids[u] = 1; });
-    title = clip(grp.name || "קבוצה", 60); body = from.split(" ")[0] + ": " + clip(r.text, 110); url = "#/group/" + gid;
+    title = (imp ? "⭐ " : "") + clip(grp.name || "קבוצה", 60); body = (imp ? "צוות הניהול · " : "") + from.split(" ")[0] + ": " + clip(r.text, 110); url = "#/group/" + gid;
   }
   else if (r.kind === "mgmt") {
     if (mine.indexOf("mgmt") < 0) return {ok: false, error: "רק חברי צוות הניהול."};
@@ -570,13 +572,15 @@ function notify_(r) {
   var toks = [];
   fsList_("push").forEach(function (d) { if (ids[d.id]) toks = toks.concat(Object.keys(d.tokens || {})); });
   if (!toks.length) return {ok: true, sent: 0};
-  var res = UrlFetchApp.fetchAll(toks.map(function (tok) { return pushReq_(tok, title, body, url); }));
+  var res = UrlFetchApp.fetchAll(toks.map(function (tok) { return pushReq_(tok, title, body, url, imp); }));
   return {ok: true, sent: res.filter(function (x) { return x.getResponseCode() === 200; }).length};
 }
-function pushReq_(token, title, body, url) {
+function pushReq_(token, title, body, url, imp) {
+  var data = {title: title, body: body, url: url || ""};
+  if (imp) data.imp = "1";   // sw.js: התראה מיוחדת
   return {url: "https://fcm.googleapis.com/v1/projects/" + PROJECT_ID + "/messages:send", method: "post", contentType: "application/json", muteHttpExceptions: true,
     headers: {Authorization: "Bearer " + oauth_()},
-    payload: JSON.stringify({message: {token: token, data: {title: title, body: body, url: url || ""}, webpush: {headers: {Urgency: "high", TTL: "900"}}}})};
+    payload: JSON.stringify({message: {token: token, data: data, webpush: {headers: {Urgency: "high", TTL: imp ? "86400" : "900"}}}})};
 }
 function push_(token, title, body, url) {
   var q = pushReq_(token, title, body, url), u = q.url; delete q.url;

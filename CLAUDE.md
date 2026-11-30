@@ -37,7 +37,7 @@ https://asifbenish-tech.github.io/adgordon/
 | `js/store.js` | שכבת נתונים אחת לשני מצבים: Firestore / הדגמה ב-localStorage (`watch`, `put`, `del`) |
 | `js/data.js` | כל ההאזנות והפעולות: צוות, קבוצות, לוח הודעות, שיחות, שמירות, אירועים |
 | `js/auth.js` | כניסה: ת"ז -> גיבוב PBKDF2 במכשיר -> קוד במייל -> אסימון Firebase |
-| `js/app.js` | מעטפת וניווט (`#/home`, `#/msg`, `#/chat/<uid>`, `#/group/<gid>`, `#/ginfo/<gid>`, `#/newgroup`, `#/new`, `#/cal`, `#/portal`, `#/bank/<id>`, `#/me`, `#/tt`, `#/duty`, `#/edit`, `#/staff`, `#/tools`, `#/seat`, `#/dining`, `#/daily/<תאריך>`, `#/changes/<תאריך>`, `#/reads/<mid>`) |
+| `js/app.js` | מעטפת וניווט (`#/home`, `#/msg`, `#/chat/<uid>`, `#/group/<gid>`, `#/ginfo/<gid>`, `#/newgroup`, `#/sysgroups`, `#/new`, `#/cal`, `#/portal`, `#/bank/<id>`, `#/me`, `#/tt`, `#/duty`, `#/edit`, `#/staff`, `#/tools`, `#/seat`, `#/dining`, `#/daily/<תאריך>`, `#/changes/<תאריך>`, `#/reads/<mid>`) |
 | `data/duty.json` | לוח תורנות השמירה (עותק של הגיליון של רכז התורנויות) |
 | `logo.png` | סמל בית החינוך (מוצג בכניסה ובסרגל; אם חסר - האפליקציה מסתדרת בלעדיו) |
 | `js/seat-io.js` | סידור ישיבה: קריאת רשימת תלמידים מקובץ (docx/xlsx/pdf/txt/csv) ויצירת PDF להדפסה, בלי ספריות |
@@ -70,9 +70,13 @@ https://asifbenish-tech.github.io/adgordon/
   - **קבוצות קבועות:** `chats/sys_<key>` = `{type: "group", sys: true, name, icon, members}` - `sys_all` = **"לוח בית חינוך"** (כל הצוות, מוצמד בראש הרשימה),
     `sys_<מזהה קבוצה>` לכל קבוצה מניהול הצוות (בית א/ב/ג, מחנכים, צוות ניהול, אחראי ביטחון...), ו-`sys_gr<1-12>` לכל שכבה = מי שמלמד בה לפי מערכת השעות
     (`S.T.grades`, לפי `app_map.classes[].grade`). `syncSysGroups()` במכשיר של **admin** כותב אותן כשמשהו משתנה (זכרון ב-`adgSysSync`) - כלומר הן מתעדכנות כשמישהו מההנהלה פותח את האפליקציה.
-    אי אפשר לערוך אותן או לצאת מהן. ההנהלה לא קוראת קבוצה שהיא לא חברה בה (כמו צוות ניהול).
+    משתתפים לא יכולים לערוך אותן או לצאת מהן. **ההנהלה** כן: שם אחר, ועוד/פחות משתתפים מעבר לאוטומטי, ב-`meta/sysgroups` = `{gid: {name?, extra: [uid], excl: [uid]}}`
+    (`editSysGroup`, מסך `#/sysgroups` מתחתית רשימת השיחות + `#/ginfo/sys_*`), ו-`sysGroups()` מחיל את זה בכל עדכון. ההנהלה לא קוראת הודעות בקבוצה שהיא לא חברה בה (כמו צוות ניהול).
   - כל משתתף כותב, ומעדכן רק את `last`. "נקרא" נשמר במכשיר בלבד (`adgChatSeen`). התראה: `notify {kind: "group", to: gid}` - השרת בודק שהשולח משתתף.
   - **הלוח הישן לפי קהל יעד ותיבת צוות הניהול** (`channels/<group>`) כבר לא מוצגים. נשאר רק `channels/all` בשביל ההודעות החשובות.
+- **התראות על הודעות:** בכל הודעה בשיחה פרטית או בקבוצה - התראת דחיפה (`notify`), וכשהאפליקציה פתוחה - פס קופץ למעלה (`liveToast` ב-`data.js`, `#toast`).
+  **מההנהלה / צוות הניהול** (`isLeader`; בשרת `publisher`) = התראה מיוחדת: ⭐ בכותרת, "צוות הניהול", `imp: "1"` -> ב-`sw.js` נשארת על המסך עד שנוגעים (`requireInteraction`) ורטט ארוך; בפס הקופץ - זהב.
+- **מסך פתיחה:** סמל בית החינוך מונפש (`#splash` ב-`index.html`, `hideSplash` ב-`app.js`), לפחות 1.4 שניות ועד שהאפליקציה מוכנה. מכבד `prefers-reduced-motion`.
 - **הודעות חשובות בעמוד הבית** (`noticesHtml` ב-`home.js`): הנהלה וצוות ניהול מפרסמים (`sendNotice`), וזה מופיע בראש מסך הבית של כולם 14 יום או עד הסרה.
   נשמר ב-`channels/all/msgs/<mid>` עם `notice: true` (הכללים: רק admin/mgmt). אפשר לסמן "גם קופצת" (`pop`) - ואז "מי קרא".
 
