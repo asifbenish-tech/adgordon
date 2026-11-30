@@ -210,6 +210,10 @@ await t("group admin cannot make it fixed", no(updateDoc(doc(T1, "chats/g_abcd1"
 await t("member leaves the group", ok(updateDoc(doc(T3, "chats/g_abcd1"), {members: ["t_one", "t_two"], admins: ["t_one"]})));
 await t("member cannot remove someone else", no(updateDoc(doc(T2, "chats/g_abcd1"), {members: ["t_two"], admins: ["t_one"]})));
 await t("member lists groups too", ok(getDocs(query(collection(T2, "chats"), where("members", "array-contains", "t_two")))));
+// רשימת הכלים: רק אסיף
+await t("another admin cannot edit the tools list", no(setDoc(doc(A, "meta/tools"), {list: []})));
+await t("the app owner edits the tools list", ok(setDoc(doc(db("t_d790d7a1d799d7a3", "admin"), "meta/tools"), {list: []})));
+await t("admin still edits other meta docs", ok(setDoc(doc(A, "meta/sysgroups"), {})));
 // שיחה עם עצמי
 const selfChat = {members: ["t_one", "t_one"], names: {t_one: "t_one"}, last: {text: "x", at: 1, by: "t_one"}};
 await t("chat with myself", ok(setDoc(doc(T1, "chats/t_one__t_one"), selfChat)));

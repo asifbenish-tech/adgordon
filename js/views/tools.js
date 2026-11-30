@@ -3,6 +3,7 @@
 // במצב עריכה (הנהלה) האפליקציות החיצוניות מוצגות כרשימה עם כפתורי סדר/עריכה/מחיקה.
 // ההנהלה מוסיפה, עורכת, מסדרת ומוחקת כלים כאן; הרשימה נשמרת ב-meta/tools.
 import {S} from "../state.js";
+import {OWNER_UID, DEMO as DEMO_MODE} from "../config.js";
 import {$, esc, rid} from "../util.js";
 import {isAdmin, tools, saveTools} from "../data.js";
 import {empty, field, ui, tryDo} from "../ui.js";
@@ -34,6 +35,9 @@ function formHtml(x) {
     '<div class="two"><button class="btn">' + (editing ? "שמירה" : "הוספה") + '</button><button type="button" class="btn ghost" id="tcancel">ביטול</button></div></form>';
 }
 
+// רק מנהל האפליקציה (אסיף) מוסיף ועורך כלים. במצב הדגמה - ההנהלה, כדי שאפשר יהיה לבדוק.
+const canEditTools = () => S.user && (S.user.uid === OWNER_UID || (DEMO_MODE && isAdmin()));
+
 export default {
   title: () => "כלים",
   html() {
@@ -44,12 +48,12 @@ export default {
     let h;
     if (!edit) {
       h = '<div class="apps">' + BUILTIN.map(x => icon(x.href, false, x)).join("") + list.map(x => icon(x.url, true, x)).join("") + "</div>";
-      if (!list.length && !isAdmin()) h += '<p class="hint center">ההנהלה תוסיף כאן אפליקציות נוספות בהמשך.</p>';
+      if (!list.length && !canEditTools()) h += '<p class="hint center">ההנהלה תוסיף כאן אפליקציות נוספות בהמשך.</p>';
     } else {
       h = '<p class="lead">האפליקציות החיצוניות: מסדרים, עורכים ומוסיפים. השינוי מופיע מיד אצל כל הצוות.</p>' +
         (list.length ? '<div class="list">' + list.map((x, i) => toolHtml(x, i, list.length)).join("") + "</div>" : empty("עדיין אין אפליקציות חיצוניות", "אפשר להוסיף את הראשונה כאן למטה.", "fa-grip"));
     }
-    if (isAdmin()) {
+    if (canEditTools()) {
       if (edit) h += editing ? '<div class="card">' + formHtml(list.find(x => x.id === editing)) + "</div>"
         : '<details class="add"><summary><i class="fa-solid fa-plus"></i> הוספת כלי</summary><div style="padding:0 1rem 1rem">' + formHtml() + "</div></details>";
       h += '<button type="button" class="btn ghost" id="tedit"><i class="fa-solid ' + (edit ? "fa-check" : "fa-pen") + '"></i> ' + (edit ? "סיום עריכה" : "עריכת הרשימה") + "</button>";

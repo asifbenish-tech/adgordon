@@ -45,3 +45,6 @@ export const DEFAULT_GROUPS = [
 // קבוצות שהאפליקציה תלויה בהן: תמיד קיימות, גם אם רשימת הקבוצות נערכה לפני שנוספו.
 // mgmt = תיבת הודעות נפרדת; sec = מקבלים התראה כשאיש צוות לא אישר הגעה לשמירה, ורואים מי אישר.
 export const BUILTIN_GROUPS = ["mgmt", "sec"];
+
+// מנהל האפליקציה (אסיף): רק הוא עורך את רשימת הכלים (meta/tools). מזהה = t_ + hex של השם בלוח. אותו מזהה ב-firestore.rules.
+export const OWNER_UID = "t_d790d7a1d799d7a3";

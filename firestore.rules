@@ -98,7 +98,8 @@ service cloud.firestore {
     }
     // השינויים במערכת מניהול גורדון: רק שרת הכניסה כותב (חשבון שירות, עוקף את הכללים)
     match /changes/{date} { allow read: if staff(); allow write: if false; }
-    match /meta/{id}   { allow read: if staff(); allow write: if admin(); }
+    // meta: כולם קוראים. הנהלה כותבת, חוץ מרשימת הכלים - רק מנהל האפליקציה (אסיף, OWNER_UID ב-config.js)
+    match /meta/{id}   { allow read: if staff(); allow write: if admin() && (id != 'tools' || request.auth.uid == 't_d790d7a1d799d7a3'); }
     match /duties/{id} { allow read: if staff(); allow write: if admin(); }
     match /events/{id} { allow read: if staff(); allow write: if admin(); }
 
