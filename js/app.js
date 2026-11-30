@@ -17,12 +17,13 @@ import menu from "./views/menu.js";
 import {portal, bank} from "./views/portal.js";
 import tools from "./views/tools.js";
 import daily from "./views/daily.js";
-import changes from "./views/changes.js";
+import changes, {mychanges} from "./views/changes.js";
+import install from "./views/install.js";
 import reads from "./views/reads.js";
 import seat from "./views/seat.js";
 import dining from "./views/dining.js";
 
-const VIEWS = {home, msg, tt, duty, cal, chat, group, ginfo, newgroup, sysgroups, new: pick, staff, me: menu, edit: profile, portal, bank, tools, seat, dining, daily, changes, reads};
+const VIEWS = {home, msg, tt, duty, cal, chat, group, ginfo, newgroup, sysgroups, new: pick, staff, me: menu, edit: profile, portal, bank, tools, seat, dining, daily, changes, mychanges, install, reads};
 // המערכת והשמירות נמצאות באזור האישי (לחיצה על התמונה למעלה)
 const TABS = [["home", "היום", "fa-sun"], ["msg", "שיחות", "fa-comments"], ["new", "צוות", "fa-address-book"], ["portal", "מידע", "fa-book-open"], ["tools", "כלים", "fa-grip"]];
 let last = "";
@@ -90,6 +91,14 @@ function toastCheck() {
   el.onclick = () => { el.hidden = true; };
 }
 
+// מספר על אייקון האפליקציה (אפליקציה מותקנת: אנדרואיד, ובאייפון מ-iOS 16.4). השרת/ה-sw מוסיף 1 בכל התראה; כאן - המספר האמיתי.
+let lastBadge = -1;
+function appBadge(n) {
+  if (n === lastBadge) return; lastBadge = n;
+  try { if (n && navigator.setAppBadge) navigator.setAppBadge(n); else if (!n && navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) {}
+  if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({badge: n});
+}
+
 function popCheck() {
   const m = S.user ? popPending()[0] : null, box = $("pop");
   if (!m) { box.hidden = true; popShown = ""; return; }
@@ -106,6 +115,7 @@ function popCheck() {
 function badge() {
   const em = document.querySelector('#tabs a[data-t="msg"] em'), n = unreadChats();
   em.hidden = !n; em.textContent = n || "";
+  appBadge(n);
 }
 
 $("tabs").innerHTML = TABS.map(t => '<a href="#/' + t[0] + '" data-t="' + t[0] + '"><i class="fa-solid ' + t[2] + '"></i><span>' + t[1] + "</span><em hidden></em></a>").join("");

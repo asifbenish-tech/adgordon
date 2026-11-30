@@ -9,7 +9,8 @@ import {loading, empty, field, tags, avatar, chips, ui, tryDo} from "../ui.js";
 let q = "", flt = "", cq = "", cflt = "";   // q/flt = אנשי הצוות; cq/cflt = רשימת השיחות
 const ICONS = {school: "fa-school", lock: "fa-lock", layer: "fa-layer-group", group: "fa-user-group"};
 export const gIcon = c => '<span class="gav' + (c.id === ALL_CHAT ? " all" : "") + '"><i class="fa-solid ' + (ICONS[c.icon] || "fa-users") + '"></i></span>';
-const convName = c => isGroup(c) ? c.name || "קבוצה" : person(otherOf(c)).full;
+const isSelf = c => !isGroup(c) && otherOf(c) === S.user.uid;
+const convName = c => isGroup(c) ? c.name || "קבוצה" : isSelf(c) ? "הודעות לעצמי" : person(otherOf(c)).full;
 const convHref = c => isGroup(c) ? "#/group/" + encodeURIComponent(c.id) : "#/chat/" + encodeURIComponent(otherOf(c));
 const lastLine = c => { const l = c.last || {}; if (!l.text) return isGroup(c) ? (c.members || []).length + " משתתפים" : ""; return (l.by === S.user.uid ? "את/ה: " : isGroup(c) ? (l.byName || person(l.by).full.split(" ")[0]) + ": " : "") + l.text; };
 
@@ -26,8 +27,10 @@ function convList() {
   const board = list.find(c => c.id === ALL_CHAT), rest = list.filter(c => c.id !== ALL_CHAT);
   // מי שעוד אין לי איתו שיחה: מופיע בחיפוש כאיש קשר
   const ppl = s && cflt !== "g" ? people().filter(p => p.uid !== S.user.uid && !p.off && (p.full.includes(s) || p.name.includes(s)) && !all.some(c => !isGroup(c) && otherOf(c) === p.uid)).slice(0, 8) : [];
-  if (!board && !rest.length && !ppl.length) return empty(s ? "לא נמצא" : cflt === "g" ? "אין קבוצות עדיין" : "אין שיחות עדיין", s ? "אפשר לנסות מילה אחרת." : "אפשר לפתוח שיחה עם איש צוות או קבוצה חדשה.", "fa-comments");
-  return '<div class="list">' + (board ? convRow(board) : "") + rest.map(convRow).join("") + "</div>" +
+  if (!board && !rest.length && !ppl.length && !(s && "הודעות לעצמי".includes(s))) return empty(s ? "לא נמצא" : cflt === "g" ? "אין קבוצות עדיין" : "אין שיחות עדיין", s ? "אפשר לנסות מילה אחרת." : "אפשר לפתוח שיחה עם איש צוות או קבוצה חדשה.", "fa-comments");
+  // שיחה עם עצמי (כמו "הודעות לעצמי" בוואטסאפ): פתקים, קישורים, תזכורות. מופיעה גם לפני שנכתבה בה הודעה.
+  const selfNew = !cflt || cflt === "p" ? (!all.some(isSelf) && (!s || "הודעות לעצמי".includes(s)) ? '<a class="item chatrow" href="#/chat/' + encodeURIComponent(S.user.uid) + '">' + avatar(person(S.user.uid)) + "<div><b>הודעות לעצמי</b><span>פתקים ותזכורות שרק את/ה רואה</span></div><small></small></a>" : "") : "";
+  return '<div class="list">' + (board ? convRow(board) : "") + rest.map(convRow).join("") + selfNew + "</div>" +
     (ppl.length ? '<h3 class="month">אנשי צוות</h3><div class="list">' + ppl.map(p => '<a class="item" href="#/chat/' + encodeURIComponent(p.uid) + '">' + avatar(p) + "<div><b>" + esc(p.full) + "</b><span>שיחה חדשה</span></div></a>").join("") + "</div>" : "");
 }
 export const msg = {
@@ -106,8 +109,8 @@ function refresh(cid, group) { const b = $("bubs"); if (!b) return; const n = b.
 
 export const chat = {
   parent: "msg", tab: "msg", live: true,
-  title: uid => person(uid).full,
-  html: () => '<div class="bubs" id="bubs">' + bubbles(false) + "</div>" + sendForm,
+  title: uid => uid === S.user.uid ? "הודעות לעצמי" : person(uid).full,
+  html: uid => (uid === S.user.uid ? '<p class="hint"><i class="fa-solid fa-lock"></i> רק את/ה רואה את ההודעות כאן.</p>' : "") + '<div class="bubs" id="bubs">' + bubbles(false) + "</div>" + sendForm,
   bind(el, uid) { openChat(uid); markChatSeen(cidOf(uid)); $("bubs").innerHTML = bubbles(false); bindSend(text => sendChat(uid, text)); },
   update(el, uid) { refresh(cidOf(uid), false); }
 };

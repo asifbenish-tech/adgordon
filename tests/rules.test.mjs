@@ -210,6 +210,12 @@ await t("group admin cannot make it fixed", no(updateDoc(doc(T1, "chats/g_abcd1"
 await t("member leaves the group", ok(updateDoc(doc(T3, "chats/g_abcd1"), {members: ["t_one", "t_two"], admins: ["t_one"]})));
 await t("member cannot remove someone else", no(updateDoc(doc(T2, "chats/g_abcd1"), {members: ["t_two"], admins: ["t_one"]})));
 await t("member lists groups too", ok(getDocs(query(collection(T2, "chats"), where("members", "array-contains", "t_two")))));
+// שיחה עם עצמי
+const selfChat = {members: ["t_one", "t_one"], names: {t_one: "t_one"}, last: {text: "x", at: 1, by: "t_one"}};
+await t("chat with myself", ok(setDoc(doc(T1, "chats/t_one__t_one"), selfChat)));
+await t("write to myself", ok(addDoc(collection(T1, "chats/t_one__t_one/msgs"), {by: "t_one", text: "פתק", at: 1})));
+await t("nobody else reads my notes", no(getDocs(collection(T2, "chats/t_one__t_one/msgs"))));
+await t("cannot open someone else's self chat", no(setDoc(doc(T2, "chats/t_one__t_one"), selfChat)));
 // הודעה חשובה בעמוד הבית: רק הנהלה / צוות ניהול
 const nt = by => ({mid: "n1", title: "x", body: "y", by, at: 1, to: ["all"], notice: true});
 await t("teacher cannot post an important notice", no(setDoc(doc(T2, "channels/all/msgs/n1"), nt("t_two"))));

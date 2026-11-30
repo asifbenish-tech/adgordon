@@ -261,7 +261,7 @@ export async function sendChat(other, text) {
   const me = S.user.uid, cid = cidOf(other), at = Date.now();
   await put("chats", cid, {members: [me, other].sort(), names: {[me]: S.user.name, [other]: person(other).name}, last: {text: text.slice(0, 80), at, by: me}}, true);
   await put("chats/" + cid + "/msgs", null, {by: me, text, at});
-  notify({kind: "chat", to: other, text});
+  if (other !== me) notify({kind: "chat", to: other, text});   // הודעה לעצמי - בלי התראה
 }
 export async function sendGroup(gid, text) {
   const me = S.user.uid, at = Date.now();

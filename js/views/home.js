@@ -8,6 +8,7 @@ import {isAdmin, myFull, myDuty, dutyNow, checkIn, checkedIn, allDays, unreadCha
 import {loading, empty, secHead, field, ui, tryDo} from "../ui.js";
 import {slots} from "./tt.js";
 import {changesCard} from "./changes.js";
+import {installCard, bindInstallCard} from "./install.js";
 
 const SIDES = {"יסודי": "#2c8a7e", "חטיבה": "#2f6fd1", 'תל"ן': "#c98a12", "מגמות": "#cf4b3a", "סדירות": "#6c5fbf"};
 const ICON = {vac: "fa-umbrella-beach", trip: "fa-person-hiking", event: "fa-star"};
@@ -99,6 +100,7 @@ export default {
       const k = iso(d), c = byDate(d), cls = [k === today() ? "today" : "", c && c.acts.some(a => a.k === "vac") ? "is-vac" : c && c.acts.length ? "has-ev" : myDays.has(d.getDay()) ? "has-du" : ""].filter(Boolean).join(" ");
       return '<button type="button" data-day="' + k + '" aria-pressed="' + (k === sel) + '"' + (cls ? ' class="' + cls + '"' : "") + ">" + "אבגדהוש"[d.getDay()] + "׳<b>" + d.getDate() + "</b><i></i></button>";
     }).join("") + '</div><a class="wklink" href="#/cal"><i class="fa-solid fa-calendar-days"></i> כל האירועים וההערכות <i class="fa-solid fa-chevron-left"></i></a></div>';
+    h += installCard();
     h += noticesHtml();
     // הודעות חדשות בשיחות: פס אחד, לא מסך
     const un = unreadChats(), last = (S.chats || []).find(chatUnread);
@@ -128,7 +130,7 @@ export default {
     return h;
   },
   bind(el) {
-    bindNotices(el);
+    bindNotices(el); bindInstallCard();
     for (const b of el.querySelectorAll("[data-day]")) b.onclick = () => { sel = b.dataset.day; ui.render(); };
     const a = $("arrive"); if (a) a.onclick = async () => { const n = dutyNow(); if (!n) return; a.disabled = true; if (await tryDo(() => checkIn(n.slot), "האישור לא נשמר. לבדוק את האינטרנט ולנסות שוב.")) ui.render(); else a.disabled = false; };
   }

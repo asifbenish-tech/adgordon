@@ -877,3 +877,28 @@ body:has(.ssel) .dtoast{bottom:calc(var(--tabs) + env(safe-area-inset-bottom,0px
 .toast.imp > i{color:var(--amber)}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 .sysman{display:flex;justify-content:center;gap:.4rem;margin-top:1rem}
+
+/* ימים שעברו בלוח השינויים, והשינויים שלי */
+.cdays a.past:not([aria-current="true"]){background:var(--bg);border-style:dashed}
+.pasttag{display:inline-block;font-size:.84rem;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:.5rem;padding:0 .4rem;vertical-align:.1em}
+.histlink{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;font-weight:600;color:var(--navy-ink)}
+.mydaych > div{display:grid;gap:.15rem}
+.mydaych span{color:var(--text)!important}
+
+/* התקנת האפליקציה */
+.instcard{display:flex;gap:.8rem;align-items:flex-start;padding:.8rem 1rem;margin-bottom:.8rem;background:var(--teal-soft);border:1px solid var(--line);border-radius:var(--r)}
+.instcard > i{font-size:1.5rem;color:var(--teal);margin-top:.2rem}
+.instcard > div{flex:1;min-width:0;display:grid;gap:.2rem}
+.instcard b{color:var(--ink);font-size:1.02rem}
+.instcard span{font-size:.92rem;color:var(--text)}
+.instacts{display:flex;flex-wrap:wrap;gap:.4rem 1rem;align-items:center;margin-top:.3rem}
+.instacts .btn{width:auto}
+.instacts .link{min-height:44px;background:none;border:0;padding:0;font:inherit;font-size:.94rem;color:var(--navy-ink);cursor:pointer}
+ol.steps{list-style:none;margin:0 0 .6rem;padding:0;display:grid;gap:.5rem}
+ol.steps li{display:flex;gap:.7rem;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:.7rem .9rem;font-size:.98rem;color:var(--text)}
+ol.steps .num{flex:none;width:1.9rem;height:1.9rem;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:#fff;font-weight:700}
+ol.steps .btn{width:auto;display:inline-block;margin-top:.3rem}
+.sharebox{display:flex;gap:.5rem;flex-wrap:wrap}
+.sharebox input{flex:1 1 12rem;min-width:0}
+.sharebox .btn{width:auto;flex:none}
+.okline{display:flex;gap:.4rem;align-items:center;color:var(--green);font-weight:600}
