@@ -21,12 +21,15 @@ export function chgDays() {
   return out;
 }
 // ימי הלימודים שעברו: n ימים אחורה (בלי שבת), מהישן לחדש. השינויים של יום שעבר נשארים כמו שהיו בסוף אותו יום.
-const PAST_DAYS = 14, HIST_DAYS = 45;
+const HIST_DAYS = 45;
 export function pastDays(n) {
   const out = [], d = parse(today());
   for (let i = n; i >= 1; i--) { const x = new Date(d); x.setDate(d.getDate() - i); if (x.getDay() !== 6) out.push(iso(x)); }
   return out;
 }
+// יום הלימודים הקודם / הבא (מדלג על שבת)
+export function stepDay(d, k) { const x = parse(d); do x.setDate(x.getDate() + k); while (x.getDay() === 6); return iso(x); }
+const shortDay = d => { const x = parse(d); return "אבגדהוש"[x.getDay()] + "׳ " + x.getDate() + "." + (x.getMonth() + 1); };
 const rel = (d, k) => { const x = parse(today()); x.setDate(x.getDate() + k); return iso(x) === d; };
 const dayLabel = d => d === today() ? "היום" : rel(d, 1) ? "מחר" : rel(d, -1) ? "אתמול" : "יום " + "אבגדהוש"[parse(d).getDay()] + "׳";
 const dateTitle = d => { const x = parse(d); return (d === today() ? "היום · " : "") + "יום " + DAYN[x.getDay()] + " " + x.getDate() + "." + (x.getMonth() + 1); };
@@ -86,18 +89,24 @@ export default {
   parent: "home", tab: "home",
   title: () => "לוח שינויים",
   html(arg) {
-    const fwd = chgDays(), past = pastDays(PAST_DAYS), days = [...past, ...fwd], date = arg && /^\d{4}-\d{2}-\d{2}$/.test(arg) ? arg : fwd[0], me = S.user.uid, only = onlyMine;
+    const fwd = chgDays(), days = fwd, date = arg && /^\d{4}-\d{2}-\d{2}$/.test(arg) ? arg : fwd[0], me = S.user.uid, only = onlyMine;
     for (const d of days) watchChanges(d);
     watchDaily(date);
     watchChanges(date);   // גם יום שמחוץ לשבועיים (מקישור ישן או מהתראה)
     // בחירת יום
-    let h = '<div class="cdays" role="group" aria-label="בחירת יום">' + (days.includes(date) ? days : [date, ...days]).map(d => {
+    let h = '<div class="cdays" role="group" aria-label="בחירת יום">' + days.map(d => {
       const c = S.changes[d], n = count(c), mine = n && myChanges(d).length, x = parse(d);
       return '<a href="#/changes/' + d + '" aria-current="' + (d === date ? "true" : "false") + '" class="' + [mine ? "mine" : "", d < today() ? "past" : ""].join(" ").trim() + '"><b>' + dayLabel(d) + "</b><small>" + x.getDate() + "." + (x.getMonth() + 1) + "</small>" +
         "<i>" + (c === undefined ? "" : n ? (mine ? "★ " : "") + n : "—") + "</i></a>";
     }).join("") + "</div>";
-    h += '<a class="link histlink" href="#/mychanges"><i class="fa-solid fa-clock-rotate-left"></i> השינויים שהיו לי לאחרונה</a>';
-    h += '<h3 class="month">' + esc(dateTitle(date)) + (date < today() ? ' <span class="pasttag">יום שעבר</span>' : "") + "</h3>";
+    // דפדוף יום אחורה / קדימה (בלי שבת) - גם לימים שעברו
+    const prev = stepDay(date, -1), next = stepDay(date, 1);
+    watchChanges(prev); watchChanges(next);
+    h += '<div class="dnav"><a class="btn ghost small" href="#/changes/' + prev + '" aria-label="יום קודם"><i class="fa-solid fa-chevron-right"></i> ' + esc(shortDay(prev)) + "</a>" +
+      '<h3 class="month">' + esc(dateTitle(date)) + (date < today() ? ' <span class="pasttag">יום שעבר</span>' : "") + "</h3>" +
+      '<a class="btn ghost small" href="#/changes/' + next + '" aria-label="יום הבא">' + esc(shortDay(next)) + ' <i class="fa-solid fa-chevron-left"></i></a></div>' +
+      (date !== today() && date !== fwd[0] ? '<a class="link histlink" href="#/changes/' + fwd[0] + '"><i class="fa-solid fa-rotate-left"></i> חזרה ל' + (fwd[0] === today() ? "היום" : "יום הלימודים הבא") + "</a>" : "") +
+      '<a class="link histlink" href="#/mychanges"><i class="fa-solid fa-clock-rotate-left"></i> השינויים שהיו לי לאחרונה</a>';
     const c = S.changes[date], img = S.daily[date];
     if (c === undefined) return h + loading;
     if (c && c.at) h += '<p class="hint">עודכן ב-' + hhmm(c.at) + (iso(new Date(c.at)) !== today() ? " (" + new Date(c.at).getDate() + "." + (new Date(c.at).getMonth() + 1) + ")" : "") + " · מתוך מערכת השעות</p>";
