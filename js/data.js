@@ -255,7 +255,11 @@ function syncChat() {
   if (!S.chats.some(c => c.id === cid)) { S.chatMsgs = []; return; }
   if (chatCid === cid) return;
   chatCid = cid;
-  chatUnsub = watch("chats/" + cid + "/msgs", list => { S.chatMsgs = (list || []).sort((a, b) => a.at - b.at); changed(); }, {recent: 300});
+  // בשיחה חדשה ההאזנה מתחילה רגע לפני שהשרת סיים ליצור את השיחה, והכללים דוחים אותה. אז מנסים שוב (אחרת ההודעות לא מופיעות עד פתיחה מחדש).
+  chatUnsub = watch("chats/" + cid + "/msgs", (list, err) => {
+    if (err) { if (chatUnsub) chatUnsub(); chatUnsub = null; chatCid = null; if (S.convId === cid) setTimeout(syncChat, 1200); return; }
+    S.chatMsgs = (list || []).sort((a, b) => a.at - b.at); changed();
+  }, {recent: 300});
 }
 export async function sendChat(other, text) {
   const me = S.user.uid, cid = cidOf(other), at = Date.now();

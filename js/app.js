@@ -115,6 +115,7 @@ function popCheck() {
 function badge() {
   const em = document.querySelector('#tabs a[data-t="msg"] em'), n = unreadChats();
   em.hidden = !n; em.textContent = n || "";
+  em.parentElement.classList.toggle("has-new", !!n);   // יש הודעה חדשה: האייקון של "שיחות" נצבע
   appBadge(n);
 }
 
