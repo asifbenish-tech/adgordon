@@ -3,7 +3,8 @@ import {S} from "../state.js";
 import {$, esc, DAYN} from "../util.js";
 import {isAdmin, myFull, myGroups, nextDuty, roleOf} from "../data.js";
 import {signOut} from "../auth.js";
-import {tags, avatar} from "../ui.js";
+import {tags, avatar, ui} from "../ui.js";
+import {pushCard, bindPush} from "../push.js";
 import {slots, todayIdx} from "./tt.js";
 
 const ROLE = {admin: "הנהלה", coordinator: "ריכוז בית", teacher: "צוות הוראה", classes: "צוות בית החינוך"};
@@ -21,7 +22,7 @@ export default {
       row("#/mychanges", "fa-clock-rotate-left", "gold", "השינויים שלי", "שינויים במערכת שהיו לי ושיהיו") +
       row("#/edit", "fa-user-pen", "blue", "עדכון פרטים", "תמונה, שם מלא, טלפון ומייל") +
       row("#/install", "fa-mobile-screen-button", "teal", "התקנת האפליקציה", "הוראות לאייפון ולאנדרואיד, ושליחת הקישור לצוות") +
-      '</div><button type="button" class="btn ghost" id="out"><i class="fa-solid fa-right-from-bracket"></i> יציאה מהחשבון</button>';
+      "</div>" + pushCard() + '<button type="button" class="btn ghost" id="out"><i class="fa-solid fa-right-from-bracket"></i> יציאה מהחשבון</button>';
   },
-  bind() { $("out").onclick = signOut; }
+  bind() { $("out").onclick = signOut; bindPush(() => ui.render()); }
 };

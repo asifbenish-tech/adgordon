@@ -905,3 +905,13 @@ ol.steps .btn{width:auto;display:inline-block;margin-top:.3rem}
 .dnav{display:flex;align-items:center;justify-content:space-between;gap:.4rem;margin:.2rem 0 .3rem}
 .dnav h3{margin:0;text-align:center;flex:1;min-width:0}
 .dnav .btn{width:auto;flex:none;padding-inline:.7rem;white-space:nowrap}
+
+/* הפעלת התראות (מסך הבית) */
+.pushcard{display:flex;gap:.8rem;align-items:flex-start;padding:.8rem 1rem;margin-bottom:.8rem;background:var(--amber-soft);border:1px solid var(--line);border-inline-start:4px solid var(--gold);border-radius:var(--r)}
+.pushcard > i{font-size:1.5rem;color:var(--amber);margin-top:.2rem}
+.pushcard > div{flex:1;min-width:0;display:grid;gap:.25rem}
+.pushcard b{color:var(--ink);font-size:1.02rem}
+.pushcard span{font-size:.92rem;color:var(--text)}
+.pushcard .btn{justify-self:start;width:auto;margin-top:.3rem}
+.pushcard.bad{background:var(--red-soft);border-inline-start-color:var(--red)}
+.pushcard.bad > i{color:var(--red)}

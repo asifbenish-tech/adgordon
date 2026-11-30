@@ -14,7 +14,7 @@ const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.p
 // תזכורת במסך הבית
 export function installCard() {
   if (installed() || ls("adgInstallHide")) return "";
-  return '<div class="instcard"><i class="fa-solid fa-mobile-screen-button"></i><div><b>להתקין את האפליקציה בטלפון</b><span>כמו אפליקציה רגילה: אייקון במסך הבית והתראות' + (isIOS() ? " (באייפון התראות עובדות רק אחרי התקנה)" : "") + ".</span>" +
+  return '<div class="instcard"><i class="fa-solid fa-mobile-screen-button"></i><div><b>להתקין את האפליקציה בטלפון</b><span>כמו אפליקציה רגילה: אייקון במסך הבית והתראות' + (isIOS() ? ". <b>באייפון התראות עובדות רק אחרי התקנה</b>" : "") + ".</span>" +
     '<div class="instacts">' + (deferred ? '<button type="button" class="btn small" id="instgo">התקנה</button>' : '<a class="btn small" href="#/install">איך מתקינים</a>') +
     '<button type="button" class="link" id="insthide">לא עכשיו</button></div></div></div>';
 }

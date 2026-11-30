@@ -36,12 +36,20 @@ export async function enablePush() {
 }
 export const testPush = async () => api({a: "pushtest", t: await idToken()});
 
-// הכרטיס שמוצג במסך השמירות ובפרופיל
+// במסך הבית: בולט, כל עוד ההתראות לא הופעלו במכשיר הזה (באייפון בלי התקנה - כרטיס ההתקנה כבר אומר את זה)
+export function pushHomeCard() {
+  const st = pushState();
+  if (st === "default") return '<div class="pushcard"><i class="fa-solid fa-bell"></i><div><b>להפעיל התראות בטלפון</b><span>כדי שהטלפון יצלצל וירטוט כשמגיעה הודעה, כמו בוואטסאפ. לוחצים פעם אחת ומאשרים.</span>' +
+    '<button type="button" class="btn small" id="pon">הפעלת התראות</button></div></div>';
+  if (st === "denied") return '<div class="pushcard bad"><i class="fa-solid fa-bell-slash"></i><div><b>ההתראות חסומות בטלפון הזה</b><span>' + (isIos() ? "הגדרות ← התראות ← גורדון ← לאפשר התראות." : "בהגדרות הטלפון ← אפליקציות ← גורדון (או Chrome) ← התראות ← לאפשר.") + "</span></div></div>";
+  return "";
+}
+// הכרטיס שמוצג במסך השמירות, בפרופיל ובאזור האישי
 export function pushCard() {
   const st = pushState();
   if (st === "off") return "";
   if (st === "unsupported") return isIos() ? '<div class="card note"><b><i class="fa-solid fa-bell"></i> התראות באייפון</b><p>כדי לקבל התראות על הודעות ועל שמירות, מוסיפים את האפליקציה למסך הבית (כפתור השיתוף ← "הוסף למסך הבית") ופותחים אותה משם.</p></div>' : "";
-  if (st === "granted") return '<div class="card note ok2"><b><i class="fa-solid fa-bell"></i> התראות פעילות במכשיר הזה</b><p>תגיע התראה על הודעה חדשה, וכ-10 דקות לפני כל שמירה.</p><button type="button" class="btn ghost small" id="ptest">שליחת התראת בדיקה</button></div>';
+  if (st === "granted") return '<div class="card note ok2"><b><i class="fa-solid fa-bell"></i> התראות פעילות במכשיר הזה</b><p>תגיע התראה על הודעה חדשה (לא על הודעות שאת/ה שולח/ת, וגם לא על "הודעות לעצמי"), וכ-10 דקות לפני כל שמירה.</p><button type="button" class="btn ghost small" id="ptest">שליחת התראת בדיקה לטלפון הזה</button></div>';
   if (st === "denied") return '<div class="card note"><b><i class="fa-solid fa-bell-slash"></i> ההתראות חסומות במכשיר הזה</b><p>כדי להפעיל: בהגדרות הטלפון, תחת ההתראות של האפליקציה, לאפשר התראות.</p></div>';
   return '<div class="card note"><b><i class="fa-solid fa-bell"></i> התראות בטלפון</b><p>האפליקציה יכולה להתריע בטלפון על הודעה חדשה, וכ-10 דקות לפני כל שמירה.</p><button type="button" class="btn" id="pon">הפעלת התראות</button></div>';
 }
