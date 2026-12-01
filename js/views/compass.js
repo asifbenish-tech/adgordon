@@ -1,7 +1,7 @@
 // "המצפן של גורדון" - כלי בלשונית "כלים": המצפן החינוכי (ירוק / כתום / אדום) בפרקים, חיפוש, שיתוף סעיף, ובוט "שאל את המצפן".
 // התוכן כולו ב-data/compass.json (קובץ סטטי, אין בו מידע אישי). החיפוש החכם ב-js/compass-search.js.
 // #/compass = הפתיחה · #/compass/<פרק> = פרק · #/compass/<סעיף> = הפרק, גלול לסעיף · #/compassask = הבוט
-// הבוט: השרת (a: "compass" ב-server/Code.gs) שואל את Gemini עם כל המצפן. בלי GEMINI_KEY, במצב הדגמה,
+// הבוט: החיפוש החכם מוצא את 5 הסעיפים הקרובים, והשרת (a: "compass" ב-server/Code.gs) שואל את Groq עם הטקסט שלהם בלבד. בלי GROQ_KEY, במצב הדגמה,
 // כשהמכסה נגמרה או כשאין רשת - עונים בחיפוש החכם. בכל מקרה: רק מתוך המצפן, ואם אין - אומרים שאין.
 import {$, esc} from "../util.js";
 import {ui, loading, empty} from "../ui.js";
@@ -142,9 +142,10 @@ function local(question, note) {
     '<div class="cp-refs">' + refChip(a.top.sec.id) + "</div>" + (a.related.length ? '<p class="hint">אולי גם:</p><div class="cp-refs">' + a.related.map(r => refChip(r.sec.id)).join("") + "</div>" : "") + s};
 }
 async function bot(question) {
-  if (DEMO) return local(question);
+  const ids = search(IX, question, 5).map(h => h.sec.id);
+  if (DEMO || !ids.length) return local(question);   // אין שום סעיף קרוב: אין מה לשאול - "אין במצפן"
   try {
-    const r = await Promise.race([idToken().then(t => api({a: "compass", t, q: question})), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 25000))]);
+    const r = await Promise.race([idToken().then(t => api({a: "compass", t, q: question, ids})), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 25000))]);
     if (!r || !r.ok) return local(question, r && r.error === "no-key" ? "" : r && r.limit ? "הבוט הגיע למכסה, אז חיפשתי בעצמי בתוך המצפן" : "הבוט לא זמין כרגע, אז חיפשתי בעצמי בתוך המצפן");
     const s = src("fa-wand-magic-sparkles", "נוסח בעזרת בינה מלאכותית, רק מתוך המצפן. כדאי לקרוא את הסעיף המלא.");
     const refs = (r.refs || []).filter(id => findSec(id));

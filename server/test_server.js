@@ -430,41 +430,52 @@ delete W.props.SG_KEY; assert.match(W.env.checkChanges(), /✗ אין SG_KEY/);
 W.props.SG_KEY = JSON.stringify(Object.assign({}, SA, {project_id: "other"}));
 assert.strictEqual(at("2026-11-12T08:00:00+02:00"), 0, "a key of another project is refused, without breaking tick");
 
-// ---- "שאל את המצפן" (a: "compass") ----
+// ---- "שאל את המצפן" (a: "compass", Groq) ----
 {
   const C = makeEnv(), cp = fs.readFileSync(path.join(__dirname, "..", "data", "compass.json"), "utf8"), seen = [];
-  let gem = null;
+  let groq = null;
   const orig = C.env.UrlFetchApp.fetch.bind(C.env.UrlFetchApp);
   C.env.UrlFetchApp.fetch = (url, opt) => {
     if (url.includes("compass.json")) return {getResponseCode: () => 200, getContentText: () => cp};
-    if (url.includes("generativelanguage")) { seen.push({url, opt}); const g = gem(url); return {getResponseCode: () => g.code, getContentText: () => JSON.stringify(g.body)}; }
+    if (url.includes("api.groq.com")) { seen.push({url, opt, body: JSON.parse(opt.payload)}); const g = groq(seen[seen.length - 1].body); return {getResponseCode: () => g.code, getContentText: () => JSON.stringify(g.body)}; }
     return orig(url, opt);
   };
-  const reply = o => () => ({code: 200, body: {candidates: [{content: {parts: [{text: JSON.stringify(o)}]}}]}});
-  const tok = C.mint("t_1", {n: "אנה", r: "teacher"}), ask = (q, t) => C.post({a: "compass", t: t === undefined ? tok : t, q});
+  const reply = o => () => ({code: 200, body: {choices: [{message: {content: typeof o === "string" ? o : JSON.stringify(o)}}]}});
+  const tok = C.mint("t_1", {n: "אנה", r: "teacher"});
+  const ask = (q, ids, t) => C.post({a: "compass", t: t === undefined ? tok : t, q, ids: ids || ["orange-basic", "uniform"]});
   assert.deepStrictEqual(ask("שאלה"), {ok: false, error: "no-key"}, "without a key the app falls back to its own search");
-  C.props.GEMINI_KEY = "gem-key";
-  assert.match(ask("שאלה", "nope").error, /להיכנס מחדש/, "only a signed-in staff member");
-  gem = reply({found: true, answer: "חולצה מהמזכירות.\n- מתעדים", refs: ["orange-basic", "made-up"]});
+  C.props.GROQ_KEY = "groq-key";
+  assert.match(ask("שאלה", null, "nope").error, /להיכנס מחדש/, "only a signed-in staff member");
+  groq = reply({found: true, answer: "חולצה מהמזכירות.\n- מתעדים", refs: ["orange-basic", "made-up", "red-what"]});
   let a = ask("תלמיד בלי תלבושת?");
-  assert.deepStrictEqual(a, {ok: true, found: true, answer: "חולצה מהמזכירות.\n- מתעדים", refs: ["orange-basic"]}, "unknown section ids are dropped");
-  assert.ok(!seen[0].url.includes("gem-key") && seen[0].opt.headers["x-goog-api-key"] === "gem-key", "the key goes in a header, not the URL");
-  const sent = JSON.parse(seen[0].opt.payload);
-  assert.ok(sent.contents[0].parts[0].text.includes("[orange-ladder]") && sent.contents[0].parts[0].text.endsWith("תלמיד בלי תלבושת?"), "the whole compass + the question");
-  assert.match(sent.systemInstruction.parts[0].text, /רק לפי הטקסט של המצפן/);
-  gem = reply({found: false, answer: "", refs: []});
+  assert.deepStrictEqual(a, {ok: true, found: true, answer: "חולצה מהמזכירות.\n- מתעדים", refs: ["orange-basic"]}, "only ids that were actually sent survive");
+  const last = seen[seen.length - 1];
+  assert.strictEqual(last.opt.headers.Authorization, "Bearer groq-key"); assert.ok(!last.url.includes("groq-key"), "the key goes in a header");
+  const user = last.body.messages[1].content;
+  assert.ok(user.includes("[orange-basic]") && user.includes("[uniform]") && !user.includes("[red-what]") && user.endsWith("תלמיד בלי תלבושת?"), "only the requested sections, from the server's own copy");
+  assert.match(last.body.messages[0].content, /רק לפי הסעיפים מהמצפן/);
+  assert.strictEqual(last.body.model, "openai/gpt-oss-120b");
+  // מזהים מזויפים / טקסט מבחוץ לא נכנסים
+  assert.deepStrictEqual(ask("שאלה", ["<script>", "בלה"]), {ok: false, error: "no-sections"});
+  assert.deepStrictEqual(ask("שאלה", []), {ok: false, error: "no-sections"});
+  // תקרת אורך: לא יותר מ-COMPASS_CHARS
+  groq = reply({found: false, answer: "", refs: []});
+  ask("שאלה ארוכה", ["expect", "orange-ladder", "houses", "red-repeat", "red-cases", "smart-weekly"]);
+  assert.ok(seen[seen.length - 1].body.messages[1].content.length < 7600, "context stays under the Groq token budget");
   assert.deepStrictEqual(ask("מתי חופשת פסח?"), {ok: true, found: false, answer: "", refs: []});
-  gem = reply({found: true, answer: "המצאה", refs: ["xyz"]});
+  groq = reply({found: true, answer: "המצאה", refs: ["xyz"]});
   assert.strictEqual(ask("שאלה").found, false, "an answer with no real section counts as not found");
-  let n = 0; gem = () => (++n === 1 ? {code: 404, body: {}} : reply({found: true, answer: "א", refs: ["colors"]})());
-  assert.strictEqual(ask("מה ההבדל?").found, true, "a renamed model falls through to the next one");
-  gem = () => ({code: 429, body: {}}); assert.deepStrictEqual(ask("שאלה"), {ok: false, limit: true}, "Google quota");
-  gem = reply({found: false, answer: "", refs: []});
+  groq = reply('הנה: {"found": true, "answer": "א", "refs": ["uniform"]} סוף');
+  assert.strictEqual(ask("שאלה").found, true, "JSON wrapped in text is still read");
+  let n = 0; groq = () => (++n === 1 ? {code: 404, body: {}} : reply({found: true, answer: "א", refs: ["uniform"]})());
+  C.clearCache(); assert.strictEqual(ask("מה?").found, true); assert.strictEqual(seen[seen.length - 1].body.model, "openai/gpt-oss-20b", "a removed model falls through to the next one");
+  groq = () => ({code: 429, body: {}}); assert.deepStrictEqual(ask("שאלה"), {ok: false, limit: true}, "Groq quota");
+  groq = reply({found: false, answer: "", refs: []});
   assert.deepStrictEqual(ask("   "), {ok: false, error: "empty"});
   C.clearCache(); C.props.COMPASS_DAILY = "2"; C.props.COMPASS_COUNT = "{}";
   ask("א"); ask("ב"); assert.deepStrictEqual(ask("ג"), {ok: false, limit: true}, "daily limit for the school");
   C.clearCache(); C.props.COMPASS_DAILY = "999";
-  for (let i = 0; i < 8; i++) assert.strictEqual(ask("ש" + i).ok, true);
+  for (let i = 0; i < 6; i++) assert.strictEqual(ask("ש" + i).ok, true);
   assert.deepStrictEqual(ask("עוד"), {ok: false, limit: true}, "per-minute limit");
   assert.ok(!JSON.stringify(C.props).includes("תלבושת"), "questions are not stored");
   assert.match(C.env.checkCompass(), /✓ המצפן נטען: \d+ סעיפים/);
