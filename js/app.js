@@ -22,8 +22,9 @@ import install from "./views/install.js";
 import reads from "./views/reads.js";
 import seat from "./views/seat.js";
 import dining from "./views/dining.js";
+import {compass, compassask} from "./views/compass.js";
 
-const VIEWS = {home, msg, tt, duty, cal, chat, group, ginfo, newgroup, sysgroups, new: pick, staff, me: menu, edit: profile, portal, bank, tools, seat, dining, daily, changes, mychanges, install, reads};
+const VIEWS = {home, msg, tt, duty, cal, chat, group, ginfo, newgroup, sysgroups, new: pick, staff, me: menu, edit: profile, portal, bank, tools, seat, dining, compass, compassask, daily, changes, mychanges, install, reads};
 // המערכת והשמירות נמצאות באזור האישי (לחיצה על התמונה למעלה)
 const TABS = [["home", "היום", "fa-house"], ["msg", "שיחות", "fa-comments"], ["new", "צוות", "fa-address-book"], ["portal", "מידע", "fa-book-open"], ["tools", "כלים", "fa-grip"]];
 let last = "";

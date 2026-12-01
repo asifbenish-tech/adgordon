@@ -12,7 +12,8 @@ const ICONS = ["fa-table-cells", "fa-school", "fa-book-open", "fa-utensils", "fa
 const COLORS = [["blue", "כחול"], ["teal", "טורקיז"], ["gold", "זהב"], ["green", "ירוק"], ["violet", "סגול"], ["rose", "אדום"], ["slate", "אפור"]];
 // כלים שבתוך האפליקציה עצמה: קבועים, לא חלק מהרשימה שההנהלה עורכת
 const BUILTIN = [{href: "#/seat", name: "סידור ישיבה", desc: "מפת הכיתה שלך, להזזה ולהדפסה. נשמרת אצלך", icon: "fa-chair", color: "teal"},
-  {href: "#/dining", name: "סידור חדר אוכל", desc: "נוכחות, צוותים ותפקידים בחדר האוכל. נשמר אצלך", icon: "fa-utensils", color: "gold"}];
+  {href: "#/dining", name: "סידור חדר אוכל", desc: "נוכחות, צוותים ותפקידים בחדר האוכל. נשמר אצלך", icon: "fa-utensils", color: "gold"},
+  {href: "#/compass", name: "המצפן של גורדון", desc: "ירוק, כתום, אדום: פרקים, חיפוש ובוט ששואלים אותו", icon: "fa-compass", color: "blue"}];
 let edit = false, editing = "";
 const okUrl = u => /^https:\/\/[^\s]+\.[^\s]+$/.test(u);
 
