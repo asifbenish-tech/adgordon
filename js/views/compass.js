@@ -126,9 +126,11 @@ const keep = () => { thread = thread.slice(-20); try { sessionStorage.setItem("a
 const refChip = id => { const f = findSec(id); return f ? '<a class="cp-ref" href="' + secHref(id) + '"><i class="fa-solid fa-book-open"></i> ' + esc(f.sec.title) + "</a>" : ""; };
 const NONE = "<p><b>אין לזה תשובה במצפן.</b> המצפן עוסק בהתנהגות, בגבולות ובחיזוקים בבית החינוך. אפשר לנסח את השאלה אחרת, לחפש מילה אחת, או לפנות למנהל/ת הבית.</p>";
 const src = (icon, t) => '<p class="cp-src"><i class="fa-solid ' + icon + '"></i> ' + t + "</p>";
-function aiText(t) {   // שורות שמתחילות ב"-" הופכות לרשימה
+function aiText(t) {   // שורות שמתחילות ב"-" הופכות לרשימה. גם כשהמודל כתב הכול בשורה אחת (" - א - ב")
+  t = String(t);
+  if (!t.includes("\n")) t = t.replace(/\s+[-•]\s+(?=\S)/g, "\n- ");
   let h = "", inList = false;
-  for (const l of String(t).split(/\n+/).map(s => s.trim()).filter(Boolean)) {
+  for (const l of t.split(/\n+/).map(s => s.trim()).filter(Boolean)) {
     const m = l.match(/^[-•*]\s*(.+)/);
     if (m) { if (!inList) { h += "<ul>"; inList = true; } h += "<li>" + inl(m[1]) + "</li>"; }
     else { if (inList) { h += "</ul>"; inList = false; } h += "<p>" + inl(l) + "</p>"; }
