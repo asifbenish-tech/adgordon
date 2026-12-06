@@ -224,6 +224,13 @@ await t("cannot open someone else's self chat", no(setDoc(doc(T2, "chats/t_one__
 const nt = by => ({mid: "n1", title: "x", body: "y", by, at: 1, to: ["all"], notice: true});
 await t("teacher cannot post an important notice", no(setDoc(doc(T2, "channels/all/msgs/n1"), nt("t_two"))));
 await t("admin posts an important notice", ok(setDoc(doc(A, "channels/all/msgs/n1"), nt("t_admin"))));
+// בקשות עדכון עצמי (pending): השרת כותב עם חשבון השירות; ההנהלה בלבד קוראת/כותבת/מוחקת, אף אחד אחר לא
+await t("admin writes a pending request", ok(setDoc(doc(A, "pending/t_one"), {uid: "t_one", name: "t_one", email: "a@b.c", at: 1})));
+await t("admin reads pending requests", ok(getDocs(collection(A, "pending"))));
+await t("admin deletes a pending request", ok(deleteDoc(doc(A, "pending/t_one"))));
+await t("teacher cannot read pending", no(getDocs(collection(T1, "pending"))));
+await t("teacher cannot write pending", no(setDoc(doc(T1, "pending/t_one"), {email: "x@y.z"})));
+await t("unauth cannot read pending", no(getDocs(collection(X, "pending"))));
 
 await env.cleanup();
 console.log(process.exitCode ? "rules: FAILURES above" : "firestore.rules: all " + n + " checks passed");

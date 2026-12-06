@@ -102,6 +102,8 @@ service cloud.firestore {
     match /meta/{id}   { allow read: if staff(); allow write: if admin() && (id != 'tools' || request.auth.uid == 't_d790d7a1d799d7a3'); }
     match /duties/{id} { allow read: if staff(); allow write: if admin(); }
     match /events/{id} { allow read: if staff(); allow write: if admin(); }
+    // בקשות עדכון עצמי (onboard): השרת כותב עם חשבון השירות (עוקף את הכללים); ההנהלה בלבד קוראת ומוחקת באישור.
+    match /pending/{uid} { allow read, write: if admin(); }
 
     // לוח ההודעות: ערוץ לכל קהל יעד. all = כולם; מזהה קבוצה = חברי הקבוצה; s_<uid> = העותק של השולח.
     // ההנהלה רואה את ערוצי הקבוצות; כל איש צוות יכול לשלוח לכל קהל.

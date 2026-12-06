@@ -69,6 +69,7 @@ function doPost(e) {
     else if (r.a === "pushtest") out = pushTest_(String(r.t || ""));
     else if (r.a === "notify") out = notify_(r);
     else if (r.a === "compass") out = compass_(r);
+    else if (r.a === "onboard") out = onboard_(r);
     else out = {ok: false, error: "פעולה לא מוכרת."};
   } catch (err) { out = {ok: false, error: "שגיאה בשרת: " + err.message}; }
   return json_(out);
@@ -180,6 +181,32 @@ function import_(idToken) {
   CacheService.getScriptCache().remove("access");
   log_("import", who.n, added + " נוספו");
   return {ok: true, added: added, total: Object.keys(by).length};
+}
+
+// עדכון עצמי של איש צוות (קישור ציבורי). {a:"onboard", h}: החזרת הפרטים הנוכחיים לפי גיבוב הת"ז.
+// {a:"onboard", save:true, h, full, email, phone, groups}: שמירת הצעה ב-pending/<uid> לאישור ההנהלה.
+// הת"ז לבדה אף פעם לא מגדירה מייל - תמיד דרך אישור במסך הניהול. נכתב עם חשבון השירות (עוקף את הכללים).
+function onboard_(r) {
+  var h = String(r.h || "");
+  if (!/^[0-9a-f]{64}$/.test(h)) return {ok: false, error: "בקשה לא תקינה."};
+  var u = access_()[h];
+  if (!u) return {ok: false, error: "תעודת הזהות לא נמצאה ברשימת הצוות. לפנות לאסיף."};
+  var uid = uidOf_(u.n), groupsDoc = fsGet_("meta/groups") || {}, all = groupsDoc.list || [];
+  if (!r.save) {
+    var sd = fsGet_("staff/" + uid) || {};
+    return {ok: true, name: u.n, full: sd.full || "", email: u.e || "", phone: sd.phone || "", groups: sd.groups || [], all: all};
+  }
+  var email = String(r.email || "").trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return {ok: false, error: "צריך למלא כתובת מייל תקינה."};
+  var c = CacheService.getScriptCache(), hk = "ob_" + Math.floor(Date.now() / 3600000), used = +(c.get(hk) || 0);
+  if (used >= 60) return {ok: false, error: "יש יותר מדי בקשות כרגע. לנסות שוב בעוד שעה."};
+  var valid = {}; all.forEach(function (g) { valid[g.id] = 1; });
+  var groups = (Array.isArray(r.groups) ? r.groups : []).map(String).filter(function (g) { return valid[g]; });
+  var phone = String(r.phone || "").trim().slice(0, 20), full = String(r.full || "").trim().slice(0, 50) || u.n;
+  fsPatch_("pending/" + uid, {uid: uid, name: u.n, full: full, email: email, phone: phone, groups: groups, at: Date.now()});
+  c.put(hk, String(used + 1), 3600);
+  log_("onboard", u.n, mask_(email));
+  return {ok: true};
 }
 
 // מי מחזיק באסימון הזה (ID token של Firebase): {uid, n, r}.
