@@ -231,6 +231,19 @@ await t("admin deletes a pending request", ok(deleteDoc(doc(A, "pending/t_one"))
 await t("teacher cannot read pending", no(getDocs(collection(T1, "pending"))));
 await t("teacher cannot write pending", no(setDoc(doc(T1, "pending/t_one"), {email: "x@y.z"})));
 await t("unauth cannot read pending", no(getDocs(collection(X, "pending"))));
+// ניהול הצוות <-> לוח המערכות (09.12.2026): tcons (אילוצים ומשרה) ו-ttversions (גרסאות מערכת) - הנהלה בלבד
+await t("admin writes tcons", ok(setDoc(doc(A, "tcons/t_one"), {name: "t_one", off: ["שישי"], tcons: {no_slots: ["1,7"]}, at: 1, by: "t_admin"})));
+await t("admin reads tcons", ok(getDocs(collection(A, "tcons"))));
+await t("admin deletes tcons", ok(deleteDoc(doc(A, "tcons/t_one"))));
+await t("teacher cannot read tcons", no(getDocs(collection(T1, "tcons"))));
+await t("teacher cannot write own tcons", no(setDoc(doc(T1, "tcons/t_one"), {off: []})));
+await t("unauth cannot read tcons", no(getDocs(collection(X, "tcons"))));
+await t("admin writes a version", ok(setDoc(doc(A, "ttversions/after_hanukkah"), {name: "x", status: "draft", at: "", built: "", data: "{}"})));
+await t("admin reads versions", ok(getDocs(collection(A, "ttversions"))));
+await t("teacher cannot read versions", no(getDocs(collection(T1, "ttversions"))));
+await t("teacher cannot write a version", no(setDoc(doc(T1, "ttversions/x"), {name: "x"})));
+await t("blocked admin-less user cannot read versions", no(getDocs(collection(B, "ttversions"))));
+await t("unauth cannot read versions", no(getDocs(collection(X, "ttversions"))));
 
 await env.cleanup();
 console.log(process.exitCode ? "rules: FAILURES above" : "firestore.rules: all " + n + " checks passed");
