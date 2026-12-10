@@ -149,18 +149,23 @@ function access_() {
 function who_(h) {
   if (!/^[0-9a-f]{64}$/.test(h)) return {ok: false, error: "בקשה לא תקינה."};
   var u = access_()[h];
-  if (!u || !u.n || offUids_()[uidOf_(u.n)]) return {ok: false, gone: true};
-  var o = {ok: true, n: u.n, r: u.r || "teacher"};
+  if (!u || !u.n) return {ok: false, gone: true, why: "notfound"};
+  var st = staffInfo_()[uidOf_(u.n)] || {};
+  if (st.off) return {ok: false, gone: true, why: "off"};
+  var o = {ok: true, n: u.n, r: u.r || "teacher", g: st.g || []};   // g = שמות הקבוצות (צוות ניהול, צוות טיפולי...) - לפי זה הלוח קובע מה רואים
   if (u.h) o.h = u.h;
   return o;
 }
-// אנשי צוות שחסומים (off) או הוסרו (removed) ב-staff/<uid> - מטמון קצר, כמו access_
-function offUids_() {
-  var c = CacheService.getScriptCache(), hit = c.get("offuids");
+// staff/<uid>: חסום/מוסר + שמות הקבוצות (לפי meta/groups) - מטמון קצר, כמו access_
+function staffInfo_() {
+  var c = CacheService.getScriptCache(), hit = c.get("staffinfo");
   if (hit) return JSON.parse(hit);
-  var m = {};
-  try { fsList_("staff").forEach(function (d) { if (d.off === true || d.removed === true) m[d.id] = 1; }); } catch (err) {}
-  c.put("offuids", JSON.stringify(m), 120);
+  var m = {}, labels = {mgmt: "צוות ניהול", home: "מחנכים", hA: "בית א", hB: "בית ב", hC: "בית ג"};
+  try { ((fsGet_("meta/groups") || {}).list || []).forEach(function (g) { if (g && g.id) labels[g.id] = g.label || g.id; }); } catch (err) {}
+  try { fsList_("staff").forEach(function (d) {
+    m[d.id] = {off: d.off === true || d.removed === true, g: (d.groups || []).map(function (id) { return id === "mgmt" ? "mgmt" : (labels[id] || id); })};
+  }); } catch (err) {}
+  c.put("staffinfo", JSON.stringify(m), 120);
   return m;
 }
 function mailFor_(u) { return u.e !== undefined ? (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u.e) ? u.e : "") : emailOf_(u.n); }
