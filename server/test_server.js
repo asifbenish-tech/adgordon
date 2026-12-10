@@ -248,6 +248,17 @@ assert.strictEqual(W.post({a: "code", h: NEW2}).name, "רותי");
 W.fsdb["staffAuth/" + uid("רותי")].email = S1("");
 W.clearCache();
 assert.match(W.post({a: "code", h: NEW1}).error, /לא רשום מייל/);
+// ---- who: לוח המערכות שואל על ת"ז אחת (ניהול הצוות = המקום היחיד שבו מוסיפים אנשים) ----
+r = W.post({a: "who", h: NEW1});
+assert.deepStrictEqual(r, {ok: true, n: "רותי", r: "teacher"}, "known staff member: name + role, no email");
+assert.ok(!("e" in r) && !JSON.stringify(r).includes("ruti@"), "never returns the email");
+assert.deepStrictEqual(W.post({a: "who", h: "9".repeat(64)}), {ok: false, gone: true}, "unknown hash");
+assert.match(W.post({a: "who", h: "x"}).error, /לא תקינה/);
+W.fsdb["staff/" + uid("רותי")] = {name: S1("רותי"), off: {booleanValue: true}};
+W.clearCache();
+assert.deepStrictEqual(W.post({a: "who", h: NEW2}), {ok: false, gone: true}, "blocked staff member is not let into the board");
+delete W.fsdb["staff/" + uid("רותי")];
+W.clearCache();
 
 // ---- התראות על שמירה ----
 W.fsdb["push/" + uid("רותי")] = {tokens: {mapValue: {fields: {tokA: {integerValue: "1"}, dead: {integerValue: "1"}}}},

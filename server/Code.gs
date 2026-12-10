@@ -70,6 +70,7 @@ function doPost(e) {
     else if (r.a === "notify") out = notify_(r);
     else if (r.a === "compass") out = compass_(r);
     else if (r.a === "onboard") out = onboard_(r);
+    else if (r.a === "who") out = who_(String(r.h || ""));
     else out = {ok: false, error: "פעולה לא מוכרת."};
   } catch (err) { out = {ok: false, error: "שגיאה בשרת: " + err.message}; }
   return json_(out);
@@ -141,6 +142,25 @@ function access_() {
   });
   else m = legacy_();
   c.put("access", JSON.stringify(m), 120);
+  return m;
+}
+// לוח המערכות (gordon-timetable): מי שלא ברשימת הלוח עצמו שואל/ת כאן אם הת"ז שייכת לאיש צוות - כך ניהול הצוות
+// הוא המקום היחיד שבו מוסיפים אנשים. תשובה לגיבוב אחד בלבד (לא רשימה), בלי מייל; חסום/ה או מוסר/ת = לא מוכר/ת.
+function who_(h) {
+  if (!/^[0-9a-f]{64}$/.test(h)) return {ok: false, error: "בקשה לא תקינה."};
+  var u = access_()[h];
+  if (!u || !u.n || offUids_()[uidOf_(u.n)]) return {ok: false, gone: true};
+  var o = {ok: true, n: u.n, r: u.r || "teacher"};
+  if (u.h) o.h = u.h;
+  return o;
+}
+// אנשי צוות שחסומים (off) או הוסרו (removed) ב-staff/<uid> - מטמון קצר, כמו access_
+function offUids_() {
+  var c = CacheService.getScriptCache(), hit = c.get("offuids");
+  if (hit) return JSON.parse(hit);
+  var m = {};
+  try { fsList_("staff").forEach(function (d) { if (d.off === true || d.removed === true) m[d.id] = 1; }); } catch (err) {}
+  c.put("offuids", JSON.stringify(m), 120);
   return m;
 }
 function mailFor_(u) { return u.e !== undefined ? (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u.e) ? u.e : "") : emailOf_(u.n); }
